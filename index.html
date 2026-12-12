@@ -1899,6 +1899,14 @@
       this.muted = m;
       if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime, 0.02);
       document.getElementById('soundToggle').textContent = this.muted ? '🔇' : '🔊';
+      if (typeof menuMusicAudio !== 'undefined' && menuMusicAudio) {
+        menuMusicAudio.volume = this.muted ? 0 : 0.45;
+        if (!this.muted && typeof menuMusicWanted !== 'undefined' && menuMusicWanted) {
+          menuMusicAudio.play().catch(() => {});
+        } else if (this.muted) {
+          menuMusicAudio.pause();
+        }
+      }
     }
     toggleMute() { this.setMuted(!this.muted); return this.muted; }
     _tone(type, f1, f2, dur, vol = 0.22, delay = 0) {
@@ -1978,6 +1986,72 @@
     stopMusic() { this.musicPlaying = false; if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; } }
   }
   const audio = new RetroAudio();
+
+  // =========================================================================
+  // MENU MUSIC (Iron_Crown_Legacy - GitHub)
+  // =========================================================================
+  const MENU_MUSIC_URLS = [
+    "Iron_Crown_Legacy.mp3",
+    "Iron_Crown_Legacy.ogg",
+    "Iron_Crown_Legacy.wav",
+    "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Iron_Crown_Legacy.mp3",
+    "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Iron_Crown_Legacy.ogg",
+    "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Iron_Crown_Legacy.wav"
+  ];
+  let menuMusicAudio = null;
+  let menuMusicWanted = false;
+  let menuMusicUrlIndex = 0;
+
+  function ensureMenuMusic() {
+    if (menuMusicAudio) return menuMusicAudio;
+    const el = new Audio();
+    el.loop = true;
+    el.preload = "auto";
+    el.volume = audio.muted ? 0 : 0.45;
+    el.addEventListener("error", () => {
+      menuMusicUrlIndex++;
+      if (menuMusicUrlIndex < MENU_MUSIC_URLS.length) {
+        el.src = MENU_MUSIC_URLS[menuMusicUrlIndex];
+        el.load();
+        if (menuMusicWanted && !audio.muted) {
+          el.play().catch(() => {});
+        }
+      }
+    });
+    el.src = MENU_MUSIC_URLS[0];
+    menuMusicAudio = el;
+    return el;
+  }
+
+  function startMenuMusic() {
+    menuMusicWanted = true;
+    const el = ensureMenuMusic();
+    el.volume = audio.muted ? 0 : 0.45;
+    if (audio.muted) return;
+    const p = el.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        const unlock = () => {
+          document.removeEventListener("pointerdown", unlock);
+          document.removeEventListener("keydown", unlock);
+          if (menuMusicWanted && !audio.muted && menuMusicAudio) {
+            menuMusicAudio.play().catch(() => {});
+          }
+        };
+        document.addEventListener("pointerdown", unlock, { once: true });
+        document.addEventListener("keydown", unlock, { once: true });
+      });
+    }
+  }
+
+  function stopMenuMusic() {
+    menuMusicWanted = false;
+    if (menuMusicAudio) {
+      menuMusicAudio.pause();
+      menuMusicAudio.currentTime = 0;
+    }
+  }
+
 
   // =========================================================================
   // 7. PIXEL MATRICES & 2.5D RENDERING HELPERS
@@ -3824,6 +3898,8 @@
     document.getElementById('hudOverlay').style.display = (mode === 'playing' || mode === 'gameover') ? 'flex' : 'none';
     document.getElementById('endOverlay').style.display = mode === 'gameover' ? 'flex' : 'none';
     if (mode !== 'playing') { audio.stopMusic(); marketPausedGame = false; document.getElementById('marketModal').style.display = 'none'; }
+    if (mode === 'title' || mode === 'select' || mode === 'hub') { startMenuMusic(); }
+    else { stopMenuMusic(); }
 
     if (mode === 'title') renderTitleScreen();
     else if (mode === 'select') renderEmpireSelectScreen();
@@ -4282,6 +4358,7 @@
     state = createBattleState();
     keys.left = keys.right = keys.up = keys.down = keys.block = false;
     mouse.down = false;
+    stopMenuMusic();
     showScreen('playing');
     renderWeaponHotbar();
     audio.startMusic(state.stage.id);
