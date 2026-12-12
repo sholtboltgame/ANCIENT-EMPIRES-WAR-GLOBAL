@@ -106,15 +106,18 @@
   /* FULLSCREEN GRAND LOADING SCREEN */
   #loadingScreen {
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 100;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9999;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    padding: clamp(28px, 6vh, 64px) clamp(20px, 5vw, 64px);
+    padding: clamp(24px, 5vh, 56px) clamp(18px, 4vw, 48px);
     background: #06040d;
     overflow: hidden;
     transition: opacity 0.65s ease, visibility 0.65s ease;
@@ -129,48 +132,50 @@
   }
   .loading-bg-wrap {
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
   }
   #loadingBgImg {
+    display: block;
     position: fixed;
-    top: 50%;
-    left: 50%;
-    width: 100vw;
-    height: 100vh;
-    min-width: 100%;
-    min-height: 100%;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
     object-fit: cover;
-    object-position: center;
-    transform: translate(-50%, -50%) scale(1.03);
-    transform-origin: center;
+    object-position: center 25%;
     filter: saturate(1.12) contrast(1.06) brightness(0.88);
     animation: loadingBgKenBurns 14s ease-in-out infinite alternate;
   }
   @keyframes loadingBgKenBurns {
-    0% { transform: translate(-50%, -50%) scale(1.03); }
-    100% { transform: translate(-50%, -50%) scale(1.12); }
+    0% { transform: scale(1.02); }
+    100% { transform: scale(1.09); }
   }
   .loading-vignette {
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     z-index: 1;
     pointer-events: none;
     background:
-      radial-gradient(circle at 50% 42%, rgba(255, 210, 110, 0.08) 0%, rgba(7, 5, 15, 0.34) 55%, rgba(4, 3, 9, 0.86) 100%),
-      linear-gradient(180deg, rgba(6, 4, 13, 0.42) 0%, rgba(6, 4, 13, 0.08) 44%, rgba(5, 3, 12, 0.90) 100%);
+      radial-gradient(circle at 50% 42%, rgba(255, 210, 110, 0.06) 0%, rgba(7, 5, 15, 0.30) 58%, rgba(4, 3, 9, 0.86) 100%),
+      linear-gradient(180deg, rgba(6, 4, 13, 0.36) 0%, rgba(6, 4, 13, 0.06) 45%, rgba(5, 3, 12, 0.90) 100%);
   }
   #loadingParticlesCanvas {
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     z-index: 2;
     pointer-events: none;
   }
@@ -246,22 +251,22 @@
   }
   .loading-start-prompt {
     display: none;
-    margin-top: 2px;
-    padding: 10px 28px;
-    font-size: clamp(13px, 1.8vw, 16px);
-    letter-spacing: 3.5px;
+    margin-top: 4px;
+    padding: 11px 32px;
+    font-size: clamp(13px, 1.8vw, 17px);
+    letter-spacing: 4px;
     color: #fff6cc;
-    background: linear-gradient(90deg, rgba(245, 197, 66, 0.12), rgba(245, 197, 66, 0.28), rgba(245, 197, 66, 0.12));
-    border-top: 1px solid rgba(255, 232, 140, 0.85);
-    border-bottom: 1px solid rgba(255, 232, 140, 0.85);
-    text-shadow: 0 0 18px rgba(255, 220, 110, 0.9), 0 2px 8px #000;
-    animation: startPulse 1.55s ease-in-out infinite;
+    background: linear-gradient(90deg, rgba(245, 197, 66, 0.14), rgba(245, 197, 66, 0.34), rgba(245, 197, 66, 0.14));
+    border-top: 1px solid rgba(255, 232, 140, 0.9);
+    border-bottom: 1px solid rgba(255, 232, 140, 0.9);
+    text-shadow: 0 0 18px rgba(255, 220, 110, 0.95), 0 2px 8px #000;
+    animation: startPulse 1.45s ease-in-out infinite;
   }
   #loadingScreen.ready-to-enter .loading-start-prompt {
-    display: inline-block;
+    display: block;
   }
   @keyframes startPulse {
-    0%, 100% { opacity: 0.55; transform: scale(0.985); }
+    0%, 100% { opacity: 0.6; transform: scale(0.985); }
     50% { opacity: 1; transform: scale(1.03); }
   }
 
@@ -1109,54 +1114,38 @@
 <div id="app">
   <!-- GRAND LOADING SCREEN (Uses GitHub asset: loadingicon.png) -->
   <div id="loadingScreen" aria-live="polite">
+    <div class="loading-bg-wrap">
+      <img
+        id="loadingBgImg"
+        src="loadingicon.png"
+        alt=""
+        data-fallbacks="loadingicon.jpg,loadingicon.jpeg,loadingicon.webp,loadingicon"
+        onerror="
+          const list = (this.dataset.fallbacks || '').split(',').filter(Boolean);
+          if (list.length) {
+            this.dataset.fallbacks = list.slice(1).join(',');
+            this.src = list[0];
+          } else {
+            this.style.display = 'none';
+          }
+        "
+      >
+    </div>
+    <div class="loading-vignette"></div>
     <canvas id="loadingParticlesCanvas"></canvas>
-    <div class="loading-card royal-frame">
-      <div class="title-corner tl"></div>
-      <div class="title-corner tr"></div>
-      <div class="title-corner bl"></div>
-      <div class="title-corner br"></div>
 
-      <div class="title-emblem" data-i18n="loadingBadge">İMPARATORLUK HAZIRLANIYOR</div>
-
-      <div class="loading-halo-wrap">
-        <div class="loading-ring"></div>
-        <div class="loading-ring-inner"></div>
-        <div class="loading-icon-frame">
-          <img
-            id="loadingIconImg"
-            src="loadingicon.png"
-            alt="Loading Icon"
-            data-fallbacks="loadingicon.jpg,loadingicon.jpeg,loadingicon.webp,loadingicon"
-            onerror="
-              const list = (this.dataset.fallbacks || '').split(',').filter(Boolean);
-              if (list.length) {
-                this.dataset.fallbacks = list.slice(1).join(',');
-                this.src = list[0];
-              } else {
-                this.style.display = 'none';
-                const fb = document.getElementById('loadingIconFallback');
-                if (fb) fb.style.display = 'block';
-              }
-            "
-          >
-          <span id="loadingIconFallback">👑</span>
-        </div>
-      </div>
-
-      <div class="loading-title" data-i18n="gameTitle">ESKİ ÇAĞ İMPARATORLUKLAR SAVAŞI</div>
-
-      <div class="loading-bar-outer">
+    <div class="loading-hud">
+      <div class="loading-brand-tag">16-BIT HD-2D STORY CAMPAIGN</div>
+      <div class="loading-title">ANCIENT EMPIRES WAR 2.5D</div>
+      <div class="loading-bar-frame">
         <div id="loadingBarFill" class="loading-bar-fill"></div>
       </div>
-
-      <div class="loading-meta">
-        <span id="loadingStatusText">Sancaklar dikiliyor...</span>
-        <span id="loadingPercentText" style="color:var(--gold)">0%</span>
+      <div class="loading-pct-row">
+        <span class="loading-pct-line"></span>
+        <span id="loadingPercentText">0%</span>
+        <span class="loading-pct-line"></span>
       </div>
-
-      <div id="loadingTipText" class="loading-tip">
-        💡 İpucu: Kaleye çekildiğinde [B] ile can ve savaş iksirleri satın alabilirsin.
-      </div>
+      <div id="loadingStartPrompt" class="loading-start-prompt">CLICK TO START</div>
     </div>
   </div>
   <canvas id="gameCanvas"></canvas>
@@ -4553,7 +4542,8 @@
         requestAnimationFrame(tick);
       } else {
         if (promptEl) {
-          promptEl.textContent = lang === 'tr' ? 'BAŞLAMAK İÇİN TIKLA' : 'CLICK TO START';
+          promptEl.textContent = 'CLICK TO START';
+          promptEl.style.display = 'block';
         }
         screen.classList.add('ready-to-enter');
       }
