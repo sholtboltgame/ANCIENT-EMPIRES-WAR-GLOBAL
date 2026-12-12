@@ -4637,6 +4637,7 @@
     applyTranslations();
     lastFrameTime = performance.now();
     animFrameId = requestAnimationFrame(mainLoop);
+    startMenuMusic();
     startGrandLoadingScreen(() => {
       showScreen('title');
     });
