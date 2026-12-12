@@ -4486,28 +4486,22 @@
     const screen = document.getElementById('loadingScreen');
     const fill = document.getElementById('loadingBarFill');
     const pctEl = document.getElementById('loadingPercentText');
-    const statusEl = document.getElementById('loadingStatusText');
-    const tipEl = document.getElementById('loadingTipText');
+    const promptEl = document.getElementById('loadingStartPrompt');
     const pCanvas = document.getElementById('loadingParticlesCanvas');
 
-    if (!screen || !fill || !pctEl || !statusEl) {
+    if (!screen || !fill || !pctEl) {
       if (onComplete) onComplete();
       return;
     }
 
-    const stages = (I18N[lang] && I18N[lang].loadingStages) || I18N.tr.loadingStages;
-    const tips = (I18N[lang] && I18N[lang].loadingTips) || I18N.tr.loadingTips;
-    let tipIdx = 0;
-    if (tipEl && tips.length) tipEl.textContent = tips[0];
-
-    let pCtx = null, pRaf = 0;
-    const sparks = Array.from({ length: 42 }, () => ({
+    let pCtx = null, pRaf = 0, entered = false;
+    const sparks = Array.from({ length: 58 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      r: 1.5 + Math.random() * 2.5,
-      vy: 0.08 + Math.random() * 0.16,
-      vx: (Math.random() - 0.5) * 0.05,
-      a: 0.25 + Math.random() * 0.65
+      r: 1.2 + Math.random() * 2.6,
+      vy: 0.05 + Math.random() * 0.14,
+      vx: (Math.random() - 0.5) * 0.04,
+      a: 0.2 + Math.random() * 0.7
     }));
 
     if (pCanvas) {
@@ -4521,7 +4515,7 @@
           s.y -= s.vy * 0.016;
           s.x += s.vx * 0.016;
           if (s.y < -0.05) { s.y = 1.05; s.x = Math.random(); }
-          pCtx.fillStyle = `rgba(245, 197, 66, ${s.a})`;
+          pCtx.fillStyle = `rgba(255, 224, 120, ${s.a})`;
           pCtx.fillRect(s.x * w, s.y * h, s.r, s.r);
         });
         pRaf = requestAnimationFrame(drawSparks);
@@ -4529,35 +4523,39 @@
       pRaf = requestAnimationFrame(drawSparks);
     }
 
-    const tipTimer = setInterval(() => {
-      if (!tipEl || !tips.length) return;
-      tipIdx = (tipIdx + 1) % tips.length;
-      tipEl.textContent = tips[tipIdx];
-    }, 850);
+    const enterMenu = () => {
+      if (entered || !screen.classList.contains('ready-to-enter')) return;
+      entered = true;
+      audio.init();
+      audio.playCoinSpawn();
+      if (onComplete) onComplete();
+      screen.classList.add('fade-out');
+      setTimeout(() => {
+        cancelAnimationFrame(pRaf);
+        screen.style.display = 'none';
+      }, 700);
+    };
+
+    screen.addEventListener('click', enterMenu);
 
     const startTs = performance.now();
-    const duration = 2100;
+    const duration = 2300;
 
     const tick = (now) => {
       const raw = Math.min(1, (now - startTs) / duration);
-      const eased = 1 - Math.pow(1 - raw, 2.2);
+      const eased = 1 - Math.pow(1 - raw, 2.3);
       const pct = Math.min(100, Math.round(eased * 100));
 
       fill.style.width = `${pct}%`;
       pctEl.textContent = `${pct}%`;
-      const sIdx = Math.min(stages.length - 1, Math.floor(raw * stages.length));
-      statusEl.textContent = stages[sIdx];
 
       if (raw < 1) {
         requestAnimationFrame(tick);
       } else {
-        clearInterval(tipTimer);
-        if (onComplete) onComplete();
-        screen.classList.add('fade-out');
-        setTimeout(() => {
-          cancelAnimationFrame(pRaf);
-          screen.style.display = 'none';
-        }, 600);
+        if (promptEl) {
+          promptEl.textContent = lang === 'tr' ? 'BAŞLAMAK İÇİN TIKLA' : 'CLICK TO START';
+        }
+        screen.classList.add('ready-to-enter');
       }
     };
     requestAnimationFrame(tick);
