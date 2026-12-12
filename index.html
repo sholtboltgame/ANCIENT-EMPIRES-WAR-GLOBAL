@@ -1907,6 +1907,14 @@
           menuMusicAudio.pause();
         }
       }
+      if (typeof battleMusicAudio !== 'undefined' && battleMusicAudio) {
+        battleMusicAudio.volume = this.muted ? 0 : BATTLE_MUSIC_VOL;
+        if (!this.muted && typeof battleMusicWanted !== 'undefined' && battleMusicWanted) {
+          battleMusicAudio.play().catch(() => {});
+        } else if (this.muted) {
+          battleMusicAudio.pause();
+        }
+      }
     }
     toggleMute() { this.setMuted(!this.muted); return this.muted; }
     _tone(type, f1, f2, dur, vol = 0.22, delay = 0) {
@@ -2001,6 +2009,102 @@
   let menuMusicAudio = null;
   let menuMusicWanted = false;
   let menuMusicUrlIndex = 0;
+
+  // =========================================================================
+  // BATTLE MUSIC PLAYLIST (3 Tracks - GitHub, low volume for SFX clarity)
+  // =========================================================================
+  const BATTLE_MUSIC_VOL = 0.16;
+  const BATTLE_MUSIC_PLAYLIST = [
+    [
+      "Under_the_Iron_Banner.mp3",
+      "Under_the_Iron_Banner.ogg",
+      "Under_the_Iron_Banner.wav",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Under_the_Iron_Banner.mp3",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Under_the_Iron_Banner.ogg",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Under_the_Iron_Banner.wav"
+    ],
+    [
+      "Siege_at_Dusk.mp3",
+      "Siege_at_Dusk.ogg",
+      "Siege_at_Dusk.wav",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Siege_at_Dusk.mp3",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Siege_at_Dusk.ogg",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/Siege_at_Dusk.wav"
+    ],
+    [
+      "A_Thousand_Spears_Waiting.mp3",
+      "A_Thousand_Spears_Waiting.ogg",
+      "A_Thousand_Spears_Waiting.wav",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/A_Thousand_Spears_Waiting.mp3",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/A_Thousand_Spears_Waiting.ogg",
+      "https://raw.githubusercontent.com/KULLANICI_ADI/REPO_ADI/main/A_Thousand_Spears_Waiting.wav"
+    ]
+  ];
+  let battleMusicAudio = null;
+  let battleMusicWanted = false;
+  let battleTrackIdx = 0;
+  let battleFallbackIdx = 0;
+
+  function loadBattleTrack(trackIdx, fallbackIdx = 0) {
+    battleTrackIdx = trackIdx % BATTLE_MUSIC_PLAYLIST.length;
+    battleFallbackIdx = fallbackIdx;
+    if (!battleMusicAudio) {
+      battleMusicAudio = new Audio();
+      battleMusicAudio.loop = false;
+      battleMusicAudio.preload = "auto";
+      battleMusicAudio.addEventListener("ended", () => {
+        if (battleMusicWanted) {
+          loadBattleTrack(battleTrackIdx + 1, 0);
+          if (!audio.muted) battleMusicAudio.play().catch(() => {});
+        }
+      });
+      battleMusicAudio.addEventListener("error", () => {
+        const candidates = BATTLE_MUSIC_PLAYLIST[battleTrackIdx];
+        if (battleFallbackIdx + 1 < candidates.length) {
+          loadBattleTrack(battleTrackIdx, battleFallbackIdx + 1);
+          if (battleMusicWanted && !audio.muted) battleMusicAudio.play().catch(() => {});
+        } else if (battleMusicWanted) {
+          loadBattleTrack(battleTrackIdx + 1, 0);
+        }
+      });
+    }
+    const candidates = BATTLE_MUSIC_PLAYLIST[battleTrackIdx];
+    battleMusicAudio.src = candidates[battleFallbackIdx] || candidates[0];
+    battleMusicAudio.volume = audio.muted ? 0 : BATTLE_MUSIC_VOL;
+    battleMusicAudio.load();
+  }
+
+  function startBattleMusic() {
+    battleMusicWanted = true;
+    if (!battleMusicAudio) {
+      loadBattleTrack(0, 0);
+    } else {
+      battleMusicAudio.volume = audio.muted ? 0 : BATTLE_MUSIC_VOL;
+    }
+    if (audio.muted) return;
+    const p = battleMusicAudio.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        const unlock = () => {
+          document.removeEventListener("pointerdown", unlock);
+          document.removeEventListener("keydown", unlock);
+          if (battleMusicWanted && !audio.muted && battleMusicAudio) {
+            battleMusicAudio.play().catch(() => {});
+          }
+        };
+        document.addEventListener("pointerdown", unlock, { once: true });
+        document.addEventListener("keydown", unlock, { once: true });
+      });
+    }
+  }
+
+  function stopBattleMusic() {
+    battleMusicWanted = false;
+    if (battleMusicAudio) {
+      battleMusicAudio.pause();
+    }
+  }
+
 
   function ensureMenuMusic() {
     if (menuMusicAudio) return menuMusicAudio;
@@ -3897,7 +4001,7 @@
     document.getElementById('campaignHubScreen').classList.toggle('active', mode === 'hub');
     document.getElementById('hudOverlay').style.display = (mode === 'playing' || mode === 'gameover') ? 'flex' : 'none';
     document.getElementById('endOverlay').style.display = mode === 'gameover' ? 'flex' : 'none';
-    if (mode !== 'playing') { audio.stopMusic(); marketPausedGame = false; document.getElementById('marketModal').style.display = 'none'; }
+    if (mode !== 'playing') { audio.stopMusic(); stopBattleMusic(); marketPausedGame = false; document.getElementById('marketModal').style.display = 'none'; }
     if (mode === 'title' || mode === 'select' || mode === 'hub') { startMenuMusic(); }
     else { stopMenuMusic(); }
 
@@ -4361,7 +4465,7 @@
     stopMenuMusic();
     showScreen('playing');
     renderWeaponHotbar();
-    audio.startMusic(state.stage.id);
+    audio.stopMusic(); startBattleMusic();
     showToast(`⚔️ ${T('chapter')} ${state.stage.id}: ${state.stage.name[lang].toUpperCase()}!`);
     updateHUD();
   }
@@ -4383,9 +4487,9 @@
     if (playerWon) {
       if (!saveData.cleared.includes(st.id)) saveData.cleared.push(st.id);
       if (st.id < STAGES.length && saveData.highestStage < st.id + 1) saveData.highestStage = st.id + 1;
-      audio.playVictory();
+      stopBattleMusic(); audio.playVictory();
     } else {
-      audio.playDefeat();
+      stopBattleMusic(); audio.playDefeat();
     }
     persistCampaignSave();
 
